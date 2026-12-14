@@ -422,3 +422,59 @@ async def test_start_stop_effect_state() -> None:
 
     assert ls.running is False
     assert ls.current_effect is None
+
+@pytest.mark.unit
+async def test_sequence_completion_restores_lights_and_clears_effect() -> None:
+    """A finished sequence should behave like stop_effect, not freeze the last frame."""
+    import asyncio
+
+    from custom_components.ha_lightfx.const import EVENT_EFFECT_STOPPED
+
+    hass = MagicMock()
+    previous = MagicMock()
+    previous.state = "off"
+    previous.attributes = {}
+    hass.states.get.return_value = previous
+    call_service = AsyncMock()
+    engine = LightFXEngine(hass, call_service)
+    layout_id = engine.create_layout("Hall")
+    engine.add_light(layout_id, "light.hall", 10, 10)
+
+    engine.start_effect(
+        layout_id,
+        "rainbow",
+        speed=100,
+        sequence=[
+            {"effect": "breathe", "duration_seconds": 0.1},
+            {"effect": "chase", "duration_seconds": 0.1},
+        ],
+    )
+    ls = engine.get_layout(layout_id)
+    task = ls.task
+    await asyncio.wait_for(task, timeout=5)
+
+    assert ls.running is False
+    assert ls.current_effect is None
+    assert ls.previous_states == {}
+    fired = [c.args[0] for c in hass.bus.async_fire.call_args_list]
+    assert EVENT_EFFECT_STOPPED in fired
+    # The light was off before the sequence, so it is switched back off.
+    restore_calls = [c.args[0] for c in hass.async_create_task.call_args_list]
+    assert len(restore_calls) == 1
+    restore_calls[0].close()
+    call_service.assert_any_call("light", "turn_off", {"entity_id": "light.hall"})
+
+
+@pytest.mark.unit
+def test_preview_with_bad_params_raises_value_error() -> None:
+    """Callers only handle ValueError, so malformed preview params must map to it."""
+    engine = LightFXEngine(MagicMock(), MagicMock())
+    layout_id = engine.create_layout("Den")
+    engine.add_light(layout_id, "light.den", 10, 10)
+
+    with pytest.raises(ValueError, match="Invalid preview parameters"):
+        engine.compute_frame_one(layout_id, "breathe", {"brightness": "bright"})
+    with pytest.raises(ValueError, match="Invalid preview parameters"):
+        engine.compute_frame_one(layout_id, "chase", {"speed": None})
+    # A failed preview must not leave the bad params behind.
+    assert engine.get_layout(layout_id).current_params == {}

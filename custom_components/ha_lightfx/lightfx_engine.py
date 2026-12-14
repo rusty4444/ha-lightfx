@@ -289,6 +289,9 @@ class LightFXEngine:
             ls.current_params = base
             result = self._compute_frame(effect, ls, 0)
             return result
+        except (TypeError, KeyError, IndexError, AttributeError) as err:
+            # Preview params come straight from service/WebSocket callers.
+            raise ValueError(f"Invalid preview parameters: {err}") from err
         finally:
             ls.current_params = saved
     # ── Effects ────────────────────────────────────────────────────────
@@ -408,6 +411,7 @@ class LightFXEngine:
 
         seq_index = 0
         seq_elapsed = 0.0
+        sequence_finished = False
 
         try:
             while ls.running:
@@ -451,8 +455,8 @@ class LightFXEngine:
                         ls.current_params.update(step_params)
                     else:
                         # Sequence complete — stop gracefully
-                        ls.running = False
-                        continue
+                        sequence_finished = True
+                        break
                 else:
                     current_effect_for_frame = effect
 
@@ -475,6 +479,11 @@ class LightFXEngine:
         finally:
             if ls.task is my_task:
                 ls.task = None
+
+        if sequence_finished and ls.running:
+            # Finish like a manual stop: put the lights back as they were before
+            # the sequence started, clear current_effect and fire the stopped event.
+            self.stop_effect(layout_id, restore=True)
 
     def _compute_frame(self, effect: str, ls: LayoutState,
                        tick: int, _depth: int = 0) -> dict[str, dict]:

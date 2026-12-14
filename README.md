@@ -190,7 +190,7 @@ The card provides:
 - Zone-colored light dots.
 - Optional drag-and-drop light repositioning.
 - Effect selector.
-- Primary and secondary color pickers.
+- Primary and secondary colour pickers.
 - Brightness and speed sliders.
 - Optional refresh button.
 - Play/Stop controls.
@@ -325,7 +325,7 @@ data:
   direction: forward
 ```
 
-### Start a Two-Color Effect
+### Start a Two-Colour Effect
 
 ```yaml
 service: ha_lightfx.start_effect
@@ -444,6 +444,8 @@ data:
       brightness: 100
 ```
 
+When the last step finishes, the lights go back to how they were before the sequence started, the same as calling `stop_effect`.
+
 ## Automation Examples
 
 ### Motion-Triggered Rainbow After Sunset
@@ -535,7 +537,7 @@ action:
 ### Effects start but lights do not visibly change
 
 - Confirm the mapped entities are real `light` entities and are available in Home Assistant.
-- Some lights may not support RGB color; try effects that rely mostly on brightness or use supported color modes.
+- Some lights may not support RGB colour; try effects that rely mostly on brightness or use supported colour modes.
 - Try lower `transition` and higher `brightness`.
 - Check Home Assistant logs for `ha_lightfx` warnings.
 
@@ -660,7 +662,7 @@ Version 1.0.2 included the sequential multi-model review fix set:
 - Service cleanup on unload.
 - Stale layout handling in layout groups.
 - Profile/layout name validation improvements.
-- RGB color list length validation.
+- RGB colour list length validation.
 - Storage version alignment.
 - Optional `create_layout` response with generated `layout_id`.
 - Preview failure warning logging.
@@ -669,7 +671,7 @@ Version 1.0.2 included the sequential multi-model review fix set:
 
 This project used AI-assisted development for code review, bug fixing, documentation, and release tasks. Multi-model sequential reviews were run across the codebase to catch issues before release. All AI-generated changes were reviewed by a human before merging.
 
-## License
+## Licence
 
 MIT
 
